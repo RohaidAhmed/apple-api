@@ -15,7 +15,8 @@ const PRIVATE_KEY_PATH = "AuthKey_8SZBW4GAH6.p8"; // Path to .p8 file
 // const PRIVATE_KEY_PATH = path.join(__dirname, "AuthKey_" + process.env.KEY_ID + ".p8"); // Path to .p8 file
 
 // Read private key
-const PRIVATE_KEY = fs.readFileSync(PRIVATE_KEY_PATH, "utf8");
+// const PRIVATE_KEY = fs.readFileSync(PRIVATE_KEY_PATH, "utf8");
+const PRIVATE_KEY = process.env.PRIVATE_KEY?.replace(/\\n/g, "\n") || ""; // Handle newlines in env variable
 
 // ====== GENERATE JWT TOKEN ======
 function generateToken(): string {
