@@ -7,10 +7,18 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
+  "@netlify/functions": "^5.1.2",
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
+    "@netlify/functions": "^5.1.2",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^25.4.0",
     "netlify-cli": "^24.0.1"
+  },
+  "dependencies": {
+    "jsonwebtoken": "^9.0.3",
+    "node-fetch": "^3.3.2"
   }
 }
