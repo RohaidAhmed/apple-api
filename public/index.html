@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>App Analytics</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #080c10;
+        --surface: #0e1318;
+        --surface2: #141b22;
+        --border: #1e2a35;
+        --accent: #00e5ff;
+        --accent2: #7b61ff;
+        --accent3: #00ff9d;
+        --warn: #ff6b35;
+        --text: #e8f4f8;
+        --muted: #4a6070;
+        --card-glow: rgba(0, 229, 255, 0.06);
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Syne", sans-serif;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+
+      /* Background grid */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .app {
+        position: relative;
+        z-index: 1;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 0 24px 60px;
+      }
+
+      /* Header */
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 32px 0 40px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 40px;
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .logo-icon {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+      }
+
+      .logo h1 {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.3px;
+      }
+
+      .logo span {
+        font-size: 13px;
+        color: var(--muted);
+        font-family: "DM Mono", monospace;
+      }
+
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .badge {
+        font-family: "DM Mono", monospace;
+        font-size: 11px;
+        padding: 4px 10px;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+        color: var(--muted);
+      }
+
+      /* Fetch button */
+      #fetchBtn {
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        border: none;
+        color: #000;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 13px;
+        padding: 10px 22px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition:
+          opacity 0.2s,
+          transform 0.1s;
+        letter-spacing: 0.3px;
+      }
+
+      #fetchBtn:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+      }
+
+      #fetchBtn:active {
+        transform: translateY(0);
+      }
+
+      #fetchBtn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      /* Status bar */
+      #statusBar {
+        display: none;
+        align-items: center;
+        gap: 10px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 18px;
+        margin-bottom: 32px;
+        font-family: "DM Mono", monospace;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      #statusBar.visible {
+        display: flex;
+      }
+
+      #statusBar.error {
+        border-color: var(--warn);
+        color: var(--warn);
+      }
+
+      #statusBar.success {
+        border-color: var(--accent3);
+        color: var(--accent3);
+      }
+
+      .spinner {
+        width: 14px;
+        height: 14px;
+        border: 2px solid var(--border);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        flex-shrink: 0;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Stat cards grid */
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 16px;
+        margin-bottom: 32px;
+      }
+
+      .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 22px;
+        position: relative;
+        overflow: hidden;
+        transition:
+          border-color 0.2s,
+          transform 0.2s;
+        opacity: 0;
+        transform: translateY(16px);
+        animation: none;
+      }
+
+      .stat-card.animate {
+        animation: fadeUp 0.4s forwards;
+      }
+
+      @keyframes fadeUp {
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .stat-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(
+          90deg,
+          var(--card-accent, var(--accent)),
+          transparent
+        );
+        opacity: 0.8;
+      }
+
+      .stat-card:hover {
+        border-color: rgba(0, 229, 255, 0.2);
+        transform: translateY(-2px);
+      }
+
+      .stat-label {
+        font-family: "DM Mono", monospace;
+        font-size: 10px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 10px;
+      }
+
+      .stat-value {
+        font-size: 32px;
+        font-weight: 800;
+        letter-spacing: -1px;
+        line-height: 1;
+        margin-bottom: 6px;
+        color: var(--text);
+      }
+
+      .stat-value.cyan {
+        color: var(--accent);
+      }
+
+      .stat-value.purple {
+        color: var(--accent2);
+      }
+
+      .stat-value.green {
+        color: var(--accent3);
+      }
+
+      .stat-value.orange {
+        color: var(--warn);
+      }
+
+      .stat-icon {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        font-size: 22px;
+        opacity: 0.15;
+      }
+
+      /* Bottom panels */
+      .panels {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+
+      @media (max-width: 700px) {
+        .panels {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px;
+        opacity: 0;
+        transform: translateY(16px);
+      }
+
+      .panel.animate {
+        animation: fadeUp 0.4s forwards;
+      }
+
+      .panel-title {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        margin-bottom: 20px;
+        color: var(--muted);
+        text-transform: uppercase;
+        font-family: "DM Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 1.5px;
+      }
+
+      /* Territory rows */
+      .territory-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      .territory-name {
+        font-size: 13px;
+        font-weight: 600;
+        min-width: 120px;
+        flex-shrink: 0;
+      }
+
+      .territory-bar-wrap {
+        flex: 1;
+        background: var(--surface2);
+        border-radius: 4px;
+        height: 6px;
+        overflow: hidden;
+      }
+
+      .territory-bar {
+        height: 100%;
+        border-radius: 4px;
+        background: linear-gradient(90deg, var(--accent), var(--accent2));
+        width: 0;
+        transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .territory-count {
+        font-family: "DM Mono", monospace;
+        font-size: 12px;
+        color: var(--muted);
+        min-width: 32px;
+        text-align: right;
+      }
+
+      /* Source donut */
+      .source-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .source-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        background: var(--surface2);
+        border-radius: 8px;
+        border: 1px solid var(--border);
+      }
+
+      .source-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .source-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      .source-name {
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .source-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .source-pct {
+        font-family: "DM Mono", monospace;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .source-count {
+        font-family: "DM Mono", monospace;
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      /* Empty state */
+      .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 80px 20px;
+        text-align: center;
+      }
+
+      .empty-icon {
+        font-size: 48px;
+        margin-bottom: 16px;
+        opacity: 0.3;
+      }
+
+      .empty-title {
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        color: var(--muted);
+      }
+
+      .empty-sub {
+        font-size: 13px;
+        color: var(--muted);
+        font-family: "DM Mono", monospace;
+      }
+
+      .skeleton {
+        background: linear-gradient(
+          90deg,
+          var(--surface) 25%,
+          var(--surface2) 50%,
+          var(--surface) 75%
+        );
+        background-size: 200% 100%;
+        animation: shimmer 1.4s infinite;
+        border-radius: 6px;
+        height: 32px;
+        width: 80px;
+      }
+
+      @keyframes shimmer {
+        0% {
+          background-position: 200% 0;
+        }
+
+        100% {
+          background-position: -200% 0;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="app">
+      <header>
+        <div class="logo">
+          <div class="logo-icon">📊</div>
+          <div>
+            <h1>App Analytics</h1>
+            <span>App Store Connect</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="badge" id="dateRange">—</div>
+          <button id="fetchBtn" onclick="startFetch()">Fetch Stats</button>
+        </div>
+      </header>
+
+      <div id="statusBar">
+        <div class="spinner" id="spinner"></div>
+        <span id="statusText">Requesting report from Apple...</span>
+      </div>
+
+      <div id="mainContent">
+        <div class="empty-state">
+          <div class="empty-icon">🛰️</div>
+          <div class="empty-title">No data yet</div>
+          <div class="empty-sub">
+            Press "Fetch Stats" to pull your App Store analytics
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ---- CONFIG: set your Netlify functions base URL ----
+      const BASE_URL = "http://localhost:8888"; // e.g. "https://your-site.netlify.app" or "" for same origin
+
+      const SOURCE_COLORS = [
+        "#00e5ff",
+        "#7b61ff",
+        "#00ff9d",
+        "#ff6b35",
+        "#ffd60a",
+        "#ff4d6d",
+      ];
+
+      function fmt(n) {
+        if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
+        if (n >= 1000) return (n / 1000).toFixed(1) + "K";
+        return String(n);
+      }
+
+      function setStatus(msg, type = "loading") {
+        const bar = document.getElementById("statusBar");
+        const text = document.getElementById("statusText");
+        const spinner = document.getElementById("spinner");
+        bar.className =
+          "visible " +
+          (type === "error" ? "error" : type === "success" ? "success" : "");
+        text.textContent = msg;
+        spinner.style.display = type === "loading" ? "block" : "none";
+      }
+
+      function hideStatus() {
+        document.getElementById("statusBar").className = "";
+      }
+
+      async function startFetch() {
+        const btn = document.getElementById("fetchBtn");
+        btn.disabled = true;
+        setStatus("Requesting report from Apple...", "loading");
+
+        try {
+          // Step 1: create report
+          const r1 = await fetch(
+            BASE_URL + "/.netlify/functions/create-report",
+            { method: "POST" },
+          );
+          const d1 = await r1.json();
+          if (!r1.ok) throw new Error(d1.error || "Failed to create report");
+          const { requestId } = d1;
+
+          setStatus(
+            `Report requested (ID: ${requestId.slice(0, 8)}...) — polling for results...`,
+            "loading",
+          );
+
+          // Step 2: poll fetch-report every 5s
+          let attempts = 0;
+          const maxAttempts = 24; // 2 minutes total
+          const poll = async () => {
+            attempts++;
+            const r2 = await fetch(
+              `${BASE_URL}/.netlify/functions/fetch-report?requestId=${requestId}`,
+            );
+            const d2 = await r2.json();
+
+            if (r2.status === 202 || d2.status === "pending") {
+              if (attempts >= maxAttempts)
+                throw new Error(
+                  "Timed out waiting for Apple to generate report.",
+                );
+              setStatus(
+                `Waiting for Apple to process report... (${attempts * 5}s)`,
+                "loading",
+              );
+              setTimeout(poll, 5000);
+              return;
+            }
+
+            if (!r2.ok) throw new Error(d2.error || "Failed to fetch report");
+
+            renderDashboard(d2);
+          };
+
+          setTimeout(poll, 5000);
+        } catch (e) {
+          setStatus("Error: " + e.message, "error");
+          btn.disabled = false;
+        }
+      }
+
+      function renderDashboard(data) {
+        setStatus("Data loaded successfully ✓", "success");
+        document.getElementById("fetchBtn").disabled = false;
+
+        const now = new Date();
+        document.getElementById("dateRange").textContent =
+          new Date(now - 90 * 864e5).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+          }) +
+          " – " +
+          now.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          });
+
+        const s = data.stats || {};
+        const territories = data.byTerritory || [];
+        const sources = data.bySource || [];
+
+        const cards = [
+          {
+            label: "Impressions",
+            value: fmt(s.impressions || 0),
+            icon: "👁️",
+            colorClass: "cyan",
+            accentColor: "#00e5ff",
+          },
+          {
+            label: "Page Views",
+            value: fmt(s.pageViews || 0),
+            icon: "📄",
+            colorClass: "",
+            accentColor: "#4a90d9",
+          },
+          {
+            label: "Downloads",
+            value: fmt(s.downloads || 0),
+            icon: "⬇️",
+            colorClass: "green",
+            accentColor: "#00ff9d",
+          },
+          {
+            label: "Conversion Rate",
+            value: (s.conversionRate || 0) + "%",
+            icon: "📈",
+            colorClass: "purple",
+            accentColor: "#7b61ff",
+          },
+          {
+            label: "Proceeds",
+            value: "$" + (s.proceeds || 0).toFixed(2),
+            icon: "💰",
+            colorClass: "green",
+            accentColor: "#00ff9d",
+          },
+          {
+            label: "Crashes",
+            value: fmt(s.crashes || 0),
+            icon: "💥",
+            colorClass: s.crashes > 0 ? "orange" : "",
+            accentColor: s.crashes > 0 ? "#ff6b35" : "#4a6070",
+          },
+        ];
+
+        const maxT = territories[0]?.downloads || 1;
+        const totalSrc = sources.reduce((a, r) => a + r.count, 0) || 1;
+
+        document.getElementById("mainContent").innerHTML = `
+      <div class="stats-grid" id="statsGrid">
+        ${cards
+          .map(
+            (c, i) => `
+          <div class="stat-card" style="--card-accent:${c.accentColor}; animation-delay:${i * 60}ms">
+            <div class="stat-label">${c.label}</div>
+            <div class="stat-value ${c.colorClass}">${c.value}</div>
+            <div class="stat-icon">${c.icon}</div>
+          </div>
+        `,
+          )
+          .join("")}
+      </div>
+
+      <div class="panels">
+        <div class="panel" style="animation-delay:420ms">
+          <div class="panel-title">Downloads by Territory</div>
+          ${
+            territories.length
+              ? territories
+                  .map(
+                    (t) => `
+            <div class="territory-row">
+              <div class="territory-name">${t.territory}</div>
+              <div class="territory-bar-wrap">
+                <div class="territory-bar" data-pct="${((t.downloads / maxT) * 100).toFixed(1)}"></div>
+              </div>
+              <div class="territory-count">${t.downloads}</div>
+            </div>
+          `,
+                  )
+                  .join("")
+              : '<div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">No territory data</div>'
+          }
+        </div>
+
+        <div class="panel" style="animation-delay:500ms">
+          <div class="panel-title">Downloads by Source</div>
+          <div class="source-list">
+            ${
+              sources.length
+                ? sources
+                    .map(
+                      (src, i) => `
+              <div class="source-row">
+                <div class="source-left">
+                  <div class="source-dot" style="background:${SOURCE_COLORS[i % SOURCE_COLORS.length]}"></div>
+                  <div class="source-name">${src.source}</div>
+                </div>
+                <div class="source-right">
+                  <div class="source-pct">${((src.count / totalSrc) * 100).toFixed(1)}%</div>
+                  <div class="source-count">${src.count}</div>
+                </div>
+              </div>
+            `,
+                    )
+                    .join("")
+                : '<div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">No source data</div>'
+            }
+          </div>
+        </div>
+      </div>
+    `;
+
+        // Trigger animations
+        requestAnimationFrame(() => {
+          document
+            .querySelectorAll(".stat-card, .panel")
+            .forEach((el) => el.classList.add("animate"));
+          // Animate bars after short delay
+          setTimeout(() => {
+            document.querySelectorAll(".territory-bar").forEach((bar) => {
+              bar.style.width = bar.dataset.pct + "%";
+            });
+          }, 300);
+        });
+
+        setTimeout(hideStatus, 3000);
+      }
+    </script>
+  </body>
+</html>
